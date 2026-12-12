@@ -91,8 +91,7 @@ impl Channel {
         if self.extrema.is_empty() {
             self.extrema = vec![p.clone(); 4];
         }
-        for i in 0..4 {
-            let old = &self.extrema[i];
+        for (i, old) in self.extrema[..4].iter_mut().enumerate() {
             let order = if i < 2 {
                 p.length_bp.cmp(&old.length_bp)
             } else {
@@ -104,20 +103,19 @@ impl Channel {
                 order.is_gt()
             }) || (order.is_eq() && p.compare(old).is_lt())
             {
-                self.extrema[i] = p.clone();
+                *old = p.clone();
             }
         }
         if let Some(v) = p.events_per_base.filter(|v| *v > 0.0) {
             if self.extrema.len() == 4 {
                 self.extrema.extend([p.clone(), p.clone()]);
             }
-            for i in 4..6 {
-                let old = &self.extrema[i];
+            for (i, old) in self.extrema[4..6].iter_mut().enumerate() {
                 let order = v.total_cmp(&old.events_per_base.unwrap());
-                if (if i == 4 { order.is_lt() } else { order.is_gt() })
+                if (if i == 0 { order.is_lt() } else { order.is_gt() })
                     || (order.is_eq() && p.compare(old).is_lt())
                 {
-                    self.extrema[i] = p.clone();
+                    *old = p.clone();
                 }
             }
         }
