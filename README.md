@@ -63,6 +63,23 @@ cargo install --path . --locked
 For JSON/HTML/SVG without the six native conversion formats, build with
 `cargo build --release --locked --no-default-features`.
 
+### Optional OpenBLAS build for MinIONQC trends
+
+To use the same GAM shrinkage directions as a reference R installation backed
+by OpenBLAS, install its LP64 OpenBLAS development library with LAPACKE and
+make it available to the linker and runtime loader. Then run
+
+```sh
+cargo build --release --locked --features openblas
+target/release/ontrunqc analyze sequencing_summary.txt --output qc_results/ \
+  --minionqc-trends --minionqc-gam-backend openblas
+```
+
+The default and prebuilt binaries use the canonical Rust convention. The
+OpenBLAS build also defaults to canonical until you select `openblas`.
+Neither mode runs R. See the [library setup and validation commands](tests/reference/README.md#openblas-trend-validation)
+for the tested configuration and systems that package LAPACKE separately.
+
 ### Prebuilt binaries
 
 Download a matching archive and `SHA256SUMS` from
@@ -206,15 +223,15 @@ identical populations, bins, curves, rendering or CLI defaults.
 | --- | --- |
 | Exact core metrics and pooled summaries | Validated under the documented populations and edge-case definitions. |
 | LOESS and optional R-grid KDE | Actual pinned-R validation within declared tolerances. |
-| Original-R GAM | **Partial:** 1,542 fit/uncertainty discrepancies remain in the 18-case strict suite. |
+| Original-R GAM | [OpenBLAS mode](docs/minionqc-comparison.md#openblas-trend-results) passed the 18-case pinned suite. The canonical default retains 1,542 fit/uncertainty discrepancies. |
 | Histogram/Bin2D layers | Exact pinned-R comparisons with `--minionqc-plot-bins`; native fixed bins remain default. |
 | Temporal layers | `--minionqc-time-series`: exact summary-hour counts, exact terminal yields and bounded read-start curves; simplification/tied-order differences explicitly quantified. |
 | Yield by minimum length display | Exact queries and error-controlled bounded display; original per-read/tie/crop differences are quantified. |
 
 The [five-dimensional compatibility contract](docs/minionqc-comparison.md#five-dimensional-compatibility-contract)
 separates functionality, statistics, numerical layers, scientific presentation
-and CLI/output behavior. Original strict GAM parity still fails; matching
-compatible bins or completing the audit does not waive that limitation.
+and CLI/output behavior. Reproducing the GAM result depends on matching the
+numerical library and source populations.
 
 Start with the [source-backed comparison](docs/minionqc-comparison.md),
 [actual A/B/C figure gallery](docs/figures/minionqc-comparison/README.md) and

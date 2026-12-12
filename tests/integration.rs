@@ -3027,6 +3027,92 @@ fn explicitly_grouped_empty_chunks_do_not_invent_an_extra_run() {
 }
 
 #[test]
+fn openblas_requires_trends_and_an_enabled_build() {
+    assert_invalid_with_args(
+        HEADER,
+        "--minionqc-trends",
+        &["--minionqc-gam-backend", "openblas"],
+    );
+    #[cfg(not(feature = "openblas"))]
+    assert_invalid_with_args(
+        HEADER,
+        "--features openblas",
+        &["--minionqc-trends", "--minionqc-gam-backend", "openblas"],
+    );
+}
+
+#[cfg(feature = "openblas")]
+#[test]
+fn openblas_preserves_observations_loess_and_combined_method_selection() {
+    let directory = TestDirectory::new();
+    let small = directory.0.join("a-small.tsv");
+    let large = directory.0.join("b-large.tsv");
+    for (path, size) in [(&small, 40), (&large, 1200)] {
+        let mut data =
+            "channel\tstart_time\tsequence_length_template\tmean_qscore_template\n".to_owned();
+        for i in 0..size {
+            data += &format!("1\t{}\t{}\t{}\n", i * 71, i * 17 % 113, 6 + i % 5);
+        }
+        fs::write(path, data).unwrap();
+    }
+    let inputs = [small.as_path(), large.as_path()];
+    let baseline = run_collection(&directory, &inputs, &["--minionqc-trends", "--muxes", "1"]);
+    let args = [
+        "--minionqc-trends",
+        "--minionqc-gam-backend",
+        "openblas",
+        "--muxes",
+        "1",
+        "--processors",
+        "2",
+    ];
+    let report = run_collection(&directory, &inputs, &args);
+    for key in [
+        "metrics",
+        "time_bins",
+        "comparison",
+        "diagnostics",
+        "quality",
+    ] {
+        assert_eq!(report[key], baseline[key]);
+    }
+    for i in 0..2 {
+        let trends = &report["collection"]["runs"][i]["fitted_trends"];
+        let previous = &baseline["collection"]["runs"][i]["fitted_trends"];
+        assert!(previous.get("openblas_config").is_none());
+        assert!(
+            trends["openblas_config"]
+                .as_str()
+                .unwrap()
+                .contains("OpenBLAS")
+        );
+        if i == 0 {
+            assert_eq!(trends["single"][0]["observations"], 40);
+            assert!(
+                trends["single"][0]["method"]
+                    .as_str()
+                    .unwrap()
+                    .starts_with("loess")
+            );
+            assert_eq!(trends["single"], previous["single"]);
+        }
+        for (index, curve) in trends["combined"].as_array().unwrap().iter().enumerate() {
+            assert!(curve["method"].as_str().unwrap().contains("REML"));
+            for key in ["observations", "knots_hours", "metric", "population"] {
+                assert_eq!(curve[key], previous["combined"][index][key]);
+            }
+            assert_eq!(curve["points"].as_array().unwrap().len(), 80);
+            assert!(curve["points"][0]["standard_error"].is_number());
+        }
+    }
+    let html = fs::read_to_string(directory.0.join("output/combined/report.html")).unwrap();
+    assert!(html.contains("OpenBLAS DSYEVR"));
+    assert!(html.contains("class=\"mux-marker\""));
+    assert!(!html.contains("deterministic null-space convention"));
+    assert_eq!(report, run_collection(&directory, &inputs, &args));
+}
+
+#[test]
 fn optional_fits_keep_raw_metrics_and_populations_separate() {
     let directory = TestDirectory::new();
     let mut data =

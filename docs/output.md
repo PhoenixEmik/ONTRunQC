@@ -53,6 +53,13 @@ are `null`. `tool.name` is `ONTRunQC`; `tool.version` is the Cargo package versi
 | `minionqc_plot_bins` | Opt-in reference histogram/Bin2D layers with explicit summary-read populations; omitted by default. |
 | `minionqc_time_series` | Optional exact summary-hour counts and exact/bounded read-start curves; individual reports and `collection.runs[]` only. [Definitions](metrics.md#optional-minionqc-temporal-plots-20). |
 
+With the [OpenBLAS option](metrics.md#gam-shrinkage-directions),
+`fitted_trends.openblas_config` records the linked library's configuration
+string in each report and collection run. `verification` identifies the
+backend-dependent convention. This records the selection even if all curves
+use LOESS. Use each curve's `method` to identify the actual fit. The canonical
+mode omits the new field. HTML labels the selected GAM convention.
+
 Additive `comparison.yield_by_minimum_length.display` (also under each collection
 run's `yield_by_minimum_length`) supplies bounded HTML/SVG vertices and measured
 errors. The legacy `curve`, thresholds and all core values remain unchanged.

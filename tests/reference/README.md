@@ -14,6 +14,7 @@ Pinned reference: MinIONQC commit `54485d586038d8ee36f168dd94f31c423f52f581`, R 
 - [Prepare the reference source](#prepare-the-reference-source)
 - [Reference environment](#reference-environment)
 - [Run the paired suite](#run-the-paired-suite)
+- [OpenBLAS trend validation](#openblas-trend-validation)
 - [Formula and visual layer audit (#18)](#formula-and-visual-layer-audit-18)
 - [Comparison populations and grouping](#comparison-populations-and-grouping)
 - [Tolerances and numerical capture](#tolerances-and-numerical-capture)
@@ -34,6 +35,7 @@ reference work never installs R automatically and does not affect the normal CLI
 | Documentation links | `python3 tests/check_docs.py` | Python standard library. |
 | Public statistics / saved upstream YAML | `python3 tests/minionqc_reference.py /path/to/reference` | Clean pinned source/fixtures; release binary. No R execution. |
 | Actual paired reference | [Run the paired suite](#run-the-paired-suite) | Pinned R/packages or explicitly chosen container. |
+| Compare both GAM backends and the multi-run CLI | [OpenBLAS trend validation](#openblas-trend-validation) | Pinned R and matching LP64 OpenBLAS with LAPACKE. |
 | Actual plot-layer/gallery comparison | [Formula and visual audit](#formula-and-visual-layer-audit-18) | Pinned R, normal static-figures build, ImageMagick. |
 | Strict evidence repeat | [Revalidation](#input-integrity-repetition-2026-10-19) | Completed paired `comparison.json`; no fresh R run by the checker. |
 | Diagnose GAM/LOESS | [Controlled GAM](#final-gamloess-assessment), [LOESS goldens](#loess-reference-and-notice) | Pinned R and the named retained artifacts. |
@@ -51,10 +53,9 @@ coverage. It does not execute R or change comparison classifications.
 python3 tests/reference/signoff.py --upstream /path/to/pinned/minion_qc
 # Only after editing matrix data: refresh the marked researcher-facing table.
 python3 tests/reference/signoff.py --render-matrix
-# Optional: verify a fresh strict run and retained gallery artifacts.
+# Optional: verify the default backend against the historical strict signatures.
 python3 tests/reference/signoff.py --upstream /path/to/pinned/minion_qc \
   --paired benchmark-results/current-r/comparison.json \
-  --gallery-artifacts benchmark-results/yield-audit \
   --output benchmark-results/signoff-guard.json
 ```
 
@@ -65,6 +66,8 @@ records the 2026-10-23 fresh execution, hashes, commands and explicit unavailabl
 checks. Historical independent-backend and 85-figure gallery artifacts were
 revalidated, not represented as newly generated R experiments. Four C panels
 were corrected independently; original A/B pixels and captures remain unchanged.
+The additional `--gallery-artifacts` guard checks the production source bytes
+of the October gallery. Run that historical check at `8e0c13d`.
 
 Gallery B invokes the actual parser/metrics/rendering through the existing
 **validation-only file-scoped probe**. Normal CLI grouping follows run IDs;
@@ -154,6 +157,78 @@ Each case directory contains input copies, R/native logs, capture JSON, summarie
 and plot inventory. `comparison.json` is checkpointed across cases and records
 values, tolerances, status, explanations and source/input hashes. Classification
 is per check, not a count of independent bugs.
+
+## OpenBLAS trend validation
+
+Use the same LP64 OpenBLAS and LAPACK implementation as R. The validated
+macOS arm64 build used conda-forge `libopenblas=0.3.34=openmp_h5e6e99c_1`
+(VORTEX, LAPACK 3.12.0). The Rust feature links `-lopenblas` and calls
+[`LAPACKE_dsyevr`](https://github.com/OpenMathLib/OpenBLAS/blob/develop/lapack-netlib/LAPACKE/include/lapacke.h).
+Both the C interface and the numerical library must use 32-bit LAPACK integers.
+If a distribution separates the C interface, also link its LP64 LAPACKE
+(on Ubuntu, install `libopenblas-dev` and `liblapacke-dev` and set
+`RUSTFLAGS="-C link-arg=-llapacke"`). The CI feature tests exercise the ABI,
+direction ordering, weights, method selection and reports. The paired numerical
+result is specific to the tested library and platform.
+
+For a separate conda environment on macOS arm64, these are the constraints
+used for the December repeat. An existing environment with matching versions
+and binaries also works.
+
+```sh
+prefix=/path/to/r441
+micromamba create -p "$prefix" -c conda-forge --override-channels \
+  --exclude-newer 2026-10-18 r-base=4.4.1 r-ggplot2=3.5.1 r-mgcv=1.9_1 \
+  r-data.table=1.15.4 r-scales=1.3.0 r-readr=2.1.5 r-jsonlite=1.8.8 \
+  r-viridis r-plyr r-reshape2=1.4.4 r-yaml r-futile.logger r-optparse \
+  libopenblas=0.3.34=openmp_h5e6e99c_1
+export R_HOME="$prefix/lib/R"
+rs="$prefix/bin/Rscript"
+"$rs" --vanilla -e 'print(La_library())'
+```
+
+Use a fresh output directory and separate Cargo targets. The first run should
+reproduce the frozen canonical failures (exit 1). Verify the full signatures
+before using it as the baseline.
+
+```sh
+upstream=/tmp/minionqc-reference
+out="$PWD/benchmark-results/gam-repeat"
+cargo build --release --locked
+python3 tests/minionqc_reference.py "$upstream" --execute-r --capture-only \
+  --rscript "$rs" --output "$out/canonical"
+python3 tests/reference/check_revalidation.py "$out/canonical/comparison.json"
+```
+
+The macOS conda runtime has a versioned library. Supply its unversioned linker
+name in scratch space if needed. The following environment applies to the
+release CLI and the file-scoped Cargo test probe.
+
+```sh
+mkdir -p "$out/lib"
+ln -s "$prefix/lib/libopenblas.0.dylib" "$out/lib/libopenblas.dylib"
+export RUSTFLAGS="-L native=$out/lib -C link-arg=-Wl,-rpath,$prefix/lib"
+export CARGO_TARGET_DIR="$PWD/target/openblas"
+cargo build --release --locked --features openblas
+binary="$CARGO_TARGET_DIR/release/ontrunqc"
+cargo test --locked --features openblas openblas
+python3 tests/minionqc_reference.py "$upstream" "$binary" --execute-r \
+  --capture-only --gam-backend openblas --rscript "$rs" --output "$out/strict"
+python3 tests/reference/check_gam_backend.py "$out/canonical/comparison.json" \
+  "$out/strict/comparison.json" --output "$out/gam-openblas-summary.json"
+python3 tests/reference/check_combined_trends.py "$out/strict" --binary "$binary" \
+  --output "$out/combined-trends-summary.json"
+```
+
+The first guard requires all original target values, tolerances, input hashes,
+case order, cutoffs, non-fit checks and LOESS records. It recalculates GAM
+classifications and checks the intermediate diagnostics as well as predictions
+and bands. The second runs the release CLI on both untouched public MinION
+files, verifies run grouping and pooled metrics, and compares normal and
+combined-only outputs. For a separate comparison with R's two file populations,
+it removes only the `run_id` column on temporary copies and tests all original
+fitted values and bands directly against the captured R results. The paired
+reference always uses the original bytes. See [results and scope](../../docs/minionqc-comparison.md#openblas-trend-results).
 
 ## Formula and visual layer audit (#18)
 
@@ -338,7 +413,7 @@ these measurements and the original-reference discrepancy counts.
 The 2026-10-23 [assessment](gam-final-assessment.json) preserves the original
 18-case OpenBLAS baseline and adds a genuinely separate Netlib backend. Both
 strict suites returned 1; no original target was replaced. Large diagnostic
-matrices remain ignored. The native solver has no R/BLAS runtime dependency.
+matrices remain ignored. The default build has no R/BLAS runtime dependency.
 
 Use a **new** ignored directory. `--snapshot` refuses to overwrite its manifest,
 checks the clean pinned upstream commit/source hash, and copies protected files.

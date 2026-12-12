@@ -32,10 +32,11 @@ R executions without changing original scientific targets or strict GAM evidence
 - [Reference histogram and Bin2D validation (#19)](#reference-histogram-and-bin2d-validation-19)
 - [Reference temporal validation (#20)](#reference-temporal-validation-20)
 - [Yield-by-length display (#21)](#yield-by-length-display-21)
+- [OpenBLAS trend results](#openblas-trend-results)
 - [Strict numerical GAM limitation](#strict-numerical-gam-limitation)
 - [Executed validation and limits](#executed-validation-and-limits)
 - [Reproduce the evidence](#reproduce-the-evidence)
-- [Remaining acceptance work](#remaining-acceptance-work)
+- [Final acceptance review](#final-acceptance-review)
 
 <a id="1-executive-summary-and-meaning-of-parity"></a>
 
@@ -43,13 +44,16 @@ R executions without changing original scientific targets or strict GAM evidence
 
 MinIONQC is an R tool for assessing Oxford Nanopore sequencing-summary files and generating static per-flowcell and combined plots. ONTRunQC is an independent Rust CLI analyzing sequencing-summary TSV with exact core statistics, self-contained offline HTML/JSON, optional YAML and independent figures, with run-aware multiple-input analysis. **Neither is a general FASTQ/BAM/POD5 QC engine as implemented here.**
 
-All 20 original report/context families have an implementation and a source-backed mapping. **This is scoped functional coverage, not universal original-R numerical, pixel-rendering or output-default identity.** In particular:
+All 20 original report/context families have an implementation and a source-backed mapping. The [OpenBLAS mode](#openblas-trend-results) meets the original fitted trend
+and uncertainty tolerances on the pinned public fixtures. Results depend on the
+selected numerical library. The following figures describe the **canonical**
+backend and the October gallery.
 
 - All 18 reference cases completed their original pinned R analysis. The strict paired suite **exits 1**: 1,542 original-R GAM fitted/uncertainty checks remain outside unchanged tolerance, and 1,912 separate GAM intermediate comparisons differ. No R check has been silently reclassified.
 - Measured primary statuses in the retained run: **65,118 exact**, **75,241 within tolerance**, **36 intentional semantic differences**, **8,954 checks classified as proven upstream defects**, **1,542 suspected ONTRunQC GAM differences**, and **0 unverified in that particular paired suite**. These are *check counts*, not distinct bugs or proof that every possible input was tested.
 - The 1,542 failing checks are 390 fitted values, 381 standard errors, 381 lower and 390 upper confidence bounds, for the same MinION Q-selected models repeated in single-run and combined plot contexts.
 - Independent R-grid KDE checks passed for 52 curves / 26,624 point pairs; LOESS pointwise values and supported intervals passed their recorded reference checks. Core population/threshold/pooled analyses have their own independent test evidence.
-- The compiled/documented Rust GAM uses an explicit, stable cubic-shrinkage null-space convention. It is *not* the same penalty orientation that pinned mgcv selects for every input; an R-only controlled experiment reproduces the mismatch after changing only those shrinkage directions. A documented explanation is **not** strict numerical equivalence.
+- The canonical Rust GAM uses an explicit, stable cubic-shrinkage null-space convention. It is *not* the same penalty orientation that pinned mgcv selects for every input; an R-only controlled experiment reproduces the mismatch after changing only those shrinkage directions. A documented explanation is **not** strict numerical equivalence.
 
 ### Evidence/status vocabulary
 
@@ -61,7 +65,10 @@ All 20 original report/context families have an implementation and a source-back
 | Strict numerical failure | Values differ beyond existing pinned R numerical tolerance | Keep visible and refer to #12 |
 | Unverified | Evidence has not been executed or property not established | Do not infer success from routine Rust CI |
 
-**Primary unresolved acceptance:** [#8 multi-run combined parity](https://github.com/PhoenixEmik/ONTRunQC/issues/8) retains its original strict fitted-curve requirement; [#12 GAM smoothing](https://github.com/PhoenixEmik/ONTRunQC/issues/12) retains the actual failing R comparison. A proposed split between functional and strict gates is not an approved closure or waiver.
+The [multi-run](https://github.com/PhoenixEmik/ONTRunQC/issues/8) and
+[smoothing](https://github.com/PhoenixEmik/ONTRunQC/issues/12) requirements use
+the original pinned targets throughout. The earlier proposal to separate the
+functional and numerical requirements was never applied.
 
 ## Five-dimensional compatibility contract
 
@@ -70,7 +77,10 @@ The authoritative machine matrix is `compatibility.features` in the existing
 that register rather than introducing a duplicate matrix store. Each stable
 feature ID names original formula/population/source lines, Rust symbol/line,
 mode, tested context, evidence, intentional difference and remaining action.
-The table below is generated from those 58 records.
+The table below is generated from those 58 records. The four time-fit rows
+describe `--minionqc-trends` with **canonical** directions. Their X entries retain
+the failed baseline. See [OpenBLAS trend results](#openblas-trend-results) for
+the separately validated option.
 
 **F** functional operation; **S** population/formula; **N** numerical outputs;
 **V** visual meaning/rendering; **C** CLI/output contract. Each axis is independent.
@@ -182,9 +192,7 @@ differences. Bounded temporal, length-yield and MinION raster views retain their
 defined error/resolution limits. Arbitrary degenerate GAMs, native cross-platform
 bitwise fitting and actual NFS/cache behavior remain unverified.
 
-No additional compatibility implementation sprint is justified by the completed
-evidence. A separate product-hardening phase can address concrete operational
-requirements after maintainer review; it must not imply #8/#12 strict acceptance.
+The October audit recorded the original unmet requirements. The December comparison tests those same requirements with explicit backend selection.
 
 <a id="11-prioritized-discrepancy-register-and-measured-impact"></a>
 
@@ -192,8 +200,8 @@ requirements after maintainer review; it must not imply #8/#12 strict acceptance
 
 The JSON register gives exact source/function/test references, previous claims,
 root causes, numeric/visual/scientific impact and acceptance criteria. The negative-Q display defect below was corrected. No native
-core-statistics defect was demonstrated in the tested populations; no core QC,
-GAM/LOESS, KDE or reference target was changed to make plots agree.
+core-statistics defect was demonstrated in the tested populations. The optional
+GAM change leaves LOESS, KDE, core QC and reference targets intact.
 
 | Finding | Classification / impact | Measured evidence | Action |
 | --- | --- | --- | --- |
@@ -208,13 +216,13 @@ GAM/LOESS, KDE or reference target was changed to make plots agree.
 | RNA missing calibration annotation | Intentional population difference, newly verified | Missing/NA/ordinary/control lengths 10/20/30/40: R 1 read/30 bp vs native 3 reads/60 bp | Existing exact-name policy retained; new regression and runnable counterexample |
 | MinION points/raster and spatial palettes | Presentation differences with full-data conservation | Exact small points / bounded all-count pixels; actual R finite counts, marginal counts and coordinate/yield checks | Keep resolution/color-reduction labels; no independent-point/pixel identity claim |
 | Fitted trends / density defaults | Numerically different default estimators | Compatible estimators require explicit flags here | Command pairs disclose settings; existence of an estimator is not default equality |
-| Original GAM uncertainty/fits | Strict numerical limitation | 1,542 primary and 1,912 intermediate differences; every original strict check reproduced | [#12](https://github.com/PhoenixEmik/ONTRunQC/issues/12) stays open; no changed targets/tolerances |
+| Original GAM uncertainty/fits | Backend-dependent shrinkage | Canonical reproduces 1,542 primary and 1,912 intermediate differences | [OpenBLAS results](#openblas-trend-results) with original targets and tolerances |
 | Validation lockfile mutation | Confirmed tooling defect, fixed | Unlocked probe could reorder Cargo.lock; now uses `cargo test --locked` | Repeated suite leaves lockfile unchanged |
 
 **Completion boundary:** this audit delivers evidence and runnable comparisons;
 reference-compatible histogram/Bin2D layers in #19 are now implemented and
 verified below; #20 now supplies exact hours and bounded read-start curves, while
-#21 now supplies measured adaptive step envelopes with explicitly different R per-read/crop semantics. #8 and #12 remain open. No release is published.
+#21 now supplies measured adaptive step envelopes with explicitly different R per-read/crop semantics. No release is published.
 
 <a id="2-input-compatibility-and-population-definitions"></a>
 
@@ -271,7 +279,7 @@ summary-derived observation as instrument telemetry.
 | Length yield curve = descending cumulative bases at **each read**, then ggplot sorts X; ties yield vertical segments | 186–187; 575–584 | `yield_by_length`, `html.rs::yield_length_plot/comparison_yield_length` | `every_display_query_uses_exact_lengths_including_ties`: legacy exact queries unchanged. New adaptive step envelope has a measured one-sided error contract; actual R tied min/max checked independently. R crop/per-read ordering remain distinct; see [#21 evidence](#yield-by-length-display-21). |
 | Length histogram: log10(l) **before** StatBin, bins=300; Q histogram: raw q, bins=300 | 472–545; 770–790 | `plot_bins.rs::Grid/Plan`, `html.rs::reference_histogram`; native fixed bins separate | `bin-layers-golden.json` and #19 actual-R coordinate/count comparisons; optional compatible layers match, native fixed intervals intentionally differ. |
 | Channel histograms: StatBin(bins=30), automatic centred breaks per variable shared across All/Q | 670–686 | `plot_bins.rs::channels`; native `channel_distributions` separate | Reference-mode bases/mean/median histograms match. True counts and their derived boundaries intentionally differ from the R bug; native categorical geometry is retained. |
-| Smooth raw reads, not bin means; ggplot chooses LOESS below 1,000 in largest group, otherwise GAM `cs`, REML | 587–606; 871–891 | `trends.rs::Tracker/Plan`; `html.rs::fitted_trend_plot` | Actual 18-case differential, LOESS/golden tests. Single Q limits remove negative Q before fitting; combined Q does not. Default fit opt-in; #12 remains Partial. |
+| Smooth raw reads, not bin means; ggplot chooses LOESS below 1,000 in largest group, otherwise GAM `cs`, REML | 587–606; 871–891 | `trends.rs::Tracker/Plan`; `html.rs::fitted_trend_plot` | Actual 18-case differential, LOESS/golden tests. Single Q limits remove negative Q before fitting; combined Q does not. Select the OpenBLAS backend for pinned trend comparisons. |
 | KDE = stat density after scale transform; Gaussian bw.nrd0, shared panel domain, n512 | 828–845 | `density.rs::estimate`, `comparison_distribution` | `density-golden.json`, 52 actual R curves. `--minionqc-density` required; default legacy KDE differs in normalization/grid. |
 | MinION points: All, x=t/3600/y=log10(l)/colour=q, α.35; length-vs-Q x=log10(l)/y=q/colour=log(events/l), α.05 | 548–561; 640–668 | `minion.rs::Tracker/Renderer`; `html.rs::minion_read_plots` | `tests/minion_visualization.py`, complete finite-row audit grids. Rust exact≤4096; otherwise full-count rasters plus extrema. Mapped color averaging/opacity/point order differ explicitly. |
 | PromethION length-vs-Q = All, StatBin2d default 30 bins after log10 length | 650–665 | `plot_bins.rs::Plan`, `html.rs::reference_bin2d`; native joint histogram separate | All 516 occupied cells and 75,160 public records match original geometry/counts in reference mode. Native passed heatmap is an addition, not a Q-cutoff panel. |
@@ -307,8 +315,8 @@ Original metrics source: [summary.stats / channel.summary](https://github.com/ro
 | flowcell_overview (MinION only) | Faceted read start-time vs log length, colored by Q | Full-data MinION R9.5 physical overview | Exact points for small inputs; all-count 64×40 pixels/channel for dense inputs + extrema; explicitly not point-for-point ggplot |
 | yield_over_time | Per-read cumulative gigabases vs time | Native end-bin chart plus explicit read-start series | Exact totals/coordinates and measured bounded/tied-order differences in reference-time mode |
 | yield_by_length | Yield retained above minimum read length, cropped display X | Exact retained-yield queries and graph | ONTRunQC shows broader range, exact integer underlying queries |
-| length_by_hour | ggplot geom_smooth of per-read length vs start-time | Optional fitted length trends and unsmoothed observed means | LOESS verified; GAM original-R null-space difference persists (#12) |
-| q_by_hour | ggplot geom_smooth of per-read Q vs start-time | Optional Q-score fitted trends and observed means | Same remaining GAM issue; do not substitute binned means for R raw fit |
+| length_by_hour | ggplot geom_smooth of per-read length vs start-time | Optional fitted length trends and unsmoothed observed means | LOESS verified. GAM depends on the [null directions](#openblas-trend-results). |
+| q_by_hour | ggplot geom_smooth of per-read Q vs start-time | Optional Q-score fitted trends and observed means | Same GAM backend choice. Fits use raw observations. |
 | reads_per_hour | Counts in integer-hour bins; missing hours zero-filled | Native interval chart plus explicit integer-hour series | Exact summary-hour All/Q counts in reference-time mode; native 15-minute view remains separate |
 | length_vs_q | MinION scatter (events/base color); PromethION bin2d | MinION exact/full-count scatter, PromethION count heatmap | Natural-log positive events/base meaning preserved; dense colors and alpha differ |
 | channel_summary | Four per-channel distribution facets | Native charts/tables plus reference geometry | Bases/mean/median match R; true-count correction intentionally changes count distribution |
@@ -325,8 +333,8 @@ Original single-run figures: [R single.flowcell, lines 423–723](https://github
 | q_distributions | Per-flowcell Q density | Optional R-grid Q density | Same R-grid evidence, distinct summary-zero-Q population handling |
 | yield_over_time (multi) | Per-flowcell cumulative yield | Native per-run timeline and optional read-start comparison | Exact terminals and measured bounded/tie differences; same source scope required |
 | yield_by_length (multi) | Per-flowcell retained bases above length | Per-run yield-by-length comparisons | Exact thresholds/bases; display range differs |
-| length_by_hour (multi) | Per-flowcell ggplot smoothed read length | Optional per-run fitted/observed trends | GAM remains partial as above |
-| q_by_hour (multi) | Per-flowcell ggplot smoothed Q | Optional per-run fitted/observed trends | GAM remains partial as above |
+| length_by_hour (multi) | Per-flowcell ggplot smoothed read length | Optional per-run fitted/observed trends | Match the source population and GAM backend as above. |
+| q_by_hour (multi) | Per-flowcell ggplot smoothed Q | Optional per-run fitted/observed trends | Match the source population and GAM backend as above. |
 | combined summary.yaml | All/Q combined statistics | Optional ONTRunQC summary.yaml plus JSON | Source labels, exact integer precision, denominators and known fixes differ |
 
 Original combined figures: [R combined.flowcell](https://github.com/roblanf/minion_qc/blob/54485d586038d8ee36f168dd94f31c423f52f581/MinIONQC.R#L725-L805), [multi.plots](https://github.com/roblanf/minion_qc/blob/54485d586038d8ee36f168dd94f31c423f52f581/MinIONQC.R#L817-L891).
@@ -445,7 +453,7 @@ channel-count panel instead shows separate distributions with the proven formula
 difference. Bin agreement is **not** pixel-identical rendering. Native hourly,
 cumulative presentation differences now have the explicit #20 contract below;
 retained-yield display now has the measured #21 contract;
-#8, #12 and the parent audit remain separate acceptance concerns.
+the fitted trend comparison has its own [numerical evidence](#openblas-trend-results).
 
 ## Reference temporal validation (#20)
 
@@ -621,11 +629,86 @@ includes the measured benchmark and exact canonical-preservation checks. The
 original 18-case fitting suite was **not rerun** for #21. Protected GAM/LOESS/KDE
 implementations, targets, tolerances and strict summary hashes are unchanged:
 **1,542 primary GAM /1,912 intermediate differences remain**. Neither #8, #12
-nor #18 is closed by this display contract. Next priority is #18’s final evidence
-review, then an explicit maintainer decision on #8’s dependency on #12; further
-#12 numerical work should remain independent.
+nor #18 was closed by this display contract. The later trend evaluation below
+uses both the original #8 and #12 requirements.
+
+## OpenBLAS trend results
+
+The December evaluation used the original MinIONQC script and inputs, R 4.4.1,
+ggplot2 3.5.1 and mgcv 1.9-1 on macOS arm64. The ONTRunQC executable and R
+loaded the same OpenBLAS 0.3.34 OpenMP VORTEX library (LAPACK 3.12.0,
+SHA-256 `7a89772da7fb86aea4c91eefdbc4e6980fb1f668d77bbc34537503a5d1f29c07`).
+The loader trace and R's `La_library()` resolved to the same file.
+With `--minionqc-trends --minionqc-gam-backend openblas`, only the two
+[null directions](metrics.md#gam-shrinkage-directions) use DSYEVR. No R fit,
+precomputed penalty, fixture identifier or reference observation is used by
+the executable.
+
+### Paired evidence, 2026-12-12
+
+Two fresh executions completed all 18 cases. The canonical comparison exited
+1 and reproduced every [frozen check signature](../tests/reference/revalidation-summary.json).
+The OpenBLAS comparison exited 0. The [verification summary](../tests/reference/gam-openblas-summary.json)
+records matching reference values and tolerances for all 32 GAM models,
+including the single and combined plots. Follow the [reproduction steps](../tests/reference/README.md#openblas-trend-validation)
+to run both comparisons and the independent release check.
+
+| Check | Canonical | OpenBLAS |
+| --- | ---: | ---: |
+| Exact primary matches | 65,118 | 65,194 |
+| Within original tolerance | 75,241 | 76,707 |
+| Intentional semantic differences | 36 | 36 |
+| Proven upstream-defect checks | 8,954 | 8,954 |
+| Primary fit and uncertainty failures | 1,542 | 0 |
+| Unverified primary checks | 0 | 0 |
+| GAM intermediate failures out of 50,560 | 1,912 | 0 |
+| LOESS intermediate failures out of 664 | 0 | 0 |
+
+All 92,299 non-fit comparisons were unchanged. The final canonical release CLI
+also reproduced all 189 JSON, HTML and YAML files from the October suite byte
+for byte. The gallery shows those canonical trends.
+
+### Public fitted curves and intervals (#12)
+
+The same pointwise bound applies to the fitted response, standard error and
+both 95% bounds, `|native − R| ≤ 1e−6 + 1e−6 × |R|`. The largest absolute
+response differences across All and Q-selected populations were
+
+| Original case | Read length (bp) | Q-score |
+| --- | ---: | ---: |
+| MinION | 2.156e−7 | 5.555e−12 |
+| PromethION | 1.343e−8 | 1.164e−13 |
+| 1D2 | 6.215e−9 | 1.653e−12 |
+| Combined, both source populations and both plot contexts | 1.003e−6 | 2.107e−11 |
+
+Values are rounded upward. The largest combined length error passes the
+absolute-plus-relative bound. Same-library agreement on these fixtures does
+not establish portability to other CPU kernels, LAPACK builds or arbitrarily
+ill-conditioned models. The canonical convention remains the default and
+retains its original numerical limitations. No default raw chart changed.
+
+### Combined production check (#8)
+
+The [release CLI check](../tests/reference/combined-trends-summary.json)
+processed the two unchanged public MinION files as eight
+run-ID groups. Independent calculations verified 608,208 records, 606,143
+basecalled reads, 7,203,301,321 bp, N50 33,161 bp and median 2,616 bp. The
+combined JSON, offline HTML and YAML were byte-identical with and without
+`--combined-only`.
+
+R groups these inputs by file. For a second, file-aligned CLI check we omitted
+only the run-ID column from temporary copies. Original R inputs were unchanged.
+The release CLI and debug probe each passed all 6,646 fit checks (1,080 exact,
+5,566 within tolerance), including 1,280 fitted points for the two sources,
+single and combined contexts, length and Q, All and selected. Four standard
+errors differed between the two Rust builds by at most 1.422e−14. All fitted
+values and bounds were identical between builds. This comparison grants no
+equivalence between the eight runs and the two file populations.
 
 ## Strict numerical GAM limitation
+
+The following comparisons and October assessment apply to the canonical
+backend. The optional mode above leaves these historical results intact.
 
 Original-R comparison targets are still **absolute 1e-6 plus relative 1e-6** for fitted/uncertainty predictions. Recorded MinION Q≥7 original R vs native Rust maximum deviations:
 
@@ -637,13 +720,13 @@ Original-R comparison targets are still **absolute 1e-6 plus relative 1e-6** for
 | Q fitted mean | 8.974e-4 | 5.607e-12 |
 | Q standard error | 2.880e-5 | 2.010e-14 |
 
-The R reference consistently reproduces its original output in repeated runs on the pinned local installation. Tiny perturbations to knots can change sorting of two near-null eigen-directions in mgcv's cubic shrinkage spline; unequal 0.1 and 0.01 shrinkage weights then act on different directions. ONTRunQC uses a deterministic convention. Controlled R models with matching directions reproduce Rust predictions within the existing tolerance, but **the original reference penalty is genuinely different for the affected case**.
+The R reference consistently reproduces its original output in repeated runs on the pinned local installation. Tiny perturbations to knots can change sorting of two near-null eigen-directions in mgcv's cubic shrinkage spline; unequal 0.1 and 0.01 shrinkage weights then act on different directions. The canonical backend uses a deterministic convention. Controlled R models with matching directions reproduce Rust predictions within the existing tolerance, but **the original reference penalty is genuinely different for the affected case**.
 
 Do not call these original-R comparisons passing, globally relax tolerances, or relabel a controlled R fit as an unmodified MinIONQC reference run. Original run/source hashes remain in the [reference harness documentation](../tests/reference/README.md) and [unchanged baseline](../tests/reference/validation-summary.json). The independent-backend investigation below adds evidence without replacing that baseline.
 
 ### Final numerical assessment — 2026-10-23
 
-**Strict parity failed; #12 remains Partial/open. No production solver correction
+**Strict parity failed in this October assessment. No production solver correction
 is justified by the completed experiments.** Starting at `49fcc45906f3`, the
 OpenBLAS 18-case rerun reproduces every primary, GAM-intermediate and LOESS
 comparison signature. Counts remain **65,118 exact, 75,241 within tolerance,
@@ -712,7 +795,7 @@ prove all future discrepancies explained, or Rust bitwise identity across
 architectures: only one host/architecture was executed; CPU model inspection
 was denied by the sandbox, and complete expanded backend compiler flags were
 unavailable. Package recipes, compiler versions and full sessions are retained.
-#8 acceptance remains separately blocked. The final #18 audit gate below may close the documentation/evidence task without changing #8/#12 contracts.
+At the time of the October audit, the strict numerical gate for #8 and #12 remained open.
 
 <a id="12-verification-performed-for-this-audit"></a>
 
@@ -785,7 +868,7 @@ A nonzero exit can be **expected and meaningful** when the strict GAM mismatches
 
 Further specialized tests: tests/minion_visualization.py for complete-data MinION pixel coverage; tests/static_exports.py for actual format decoding; tests/parallel_runs.py for deterministic combined results; tests/reference/gam_assessment.R and cs_sensitivity.R for controlled GAM diagnostics. See [benchmark documentation](benchmark.md) for verified environments and resource measurements.
 
-**Limits not established by the cited checks:** exact ggplot pixels/palette/alpha, universal input/schema coverage, native cross-platform bitwise GAM identity, live source mutation immunity on NFS, or full-run speed guarantees. Strict numeric status remains Partial. This audit adds live R plot-layer/rendering checks; it is not an HPC performance benchmark.
+**Limits not established by the cited checks:** exact ggplot pixels/palette/alpha, universal input/schema coverage, native cross-platform bitwise GAM identity, live source mutation immunity on NFS, or full-run speed guarantees. Canonical GAM numerical status remains Partial. This audit adds live R plot-layer/rendering checks; it is not an HPC performance benchmark.
 
 <a id="10-actual-plot-layer-and-figure-audit"></a>
 
@@ -843,6 +926,9 @@ ImageMagick, Python plotting libraries, browser or network access.
 
 ## Final acceptance review
 
+The #18 table preserves the 2026-10-23 assessment. The [December repeat](#openblas-trend-results)
+adds evidence for #8 and #12 without reclassifying the canonical baseline.
+
 The audit's completion boundary is an evidence-backed compatibility assessment,
 not universal original-R numerical or pixel identity. The five-dimensional
 register is authoritative; historical `Complete` labels in the engineering ledger
@@ -859,12 +945,7 @@ refer only to their named scope.
 | Consistent researcher-facing claims | README links to this current contract; engineering history remains dated; original strict failures are explicit. Satisfied. |
 | Closure decision | **#18's audit criteria are satisfied; recommend closing #18 with this evidence.** This does not close #8/#12, approve different requirements, or claim full numerical parity. |
 
-| Issue | Verified scope | Remaining acceptance / recommendation |
+| Issue | Verified scope | Acceptance |
 | --- | --- | --- |
-| [#8 multi-flowcell](https://github.com/PhoenixEmik/ONTRunQC/issues/8) | Run/chunk grouping, deduplication, exact pooled populations/statistics, combined-only, all pooled/per-source families, deterministic workers and offline outputs. File-scope versus run-scope comparisons are explicitly distinguished. | **Option A (current): keep open** because original fitted-curve numerical expectations still depend on #12. **Option B (proposal only):** accept independently verified functional scope and retain strict fitted-curve requirements under #12. Requires explicit maintainer authorization; none is inferred. |
-| [#12 GAM](https://github.com/PhoenixEmik/ONTRunQC/issues/12) | Investigation complete within the measured scope; two independent backends, aligned-penalty controls and deterministic native convention explain the observed differences. | **Partial/open:** original strict parity failed; no portable production solver change justified. Future acceptance-contract change requires explicit maintainer decision. Unsupported degeneracies and native cross-platform bitwise identity remain unverified. |
-
-No further speculative compatibility solver sprint is justified by this evidence.
-Transition to a **separate product-hardening phase** is recommended, with its
-scope agreed independently. Keep #8/#12 and all historical strict targets visible;
-this audit grants no release or acceptance-contract change.
+| [#8 multi-flowcell](https://github.com/PhoenixEmik/ONTRunQC/issues/8) | Run/chunk grouping, exact pooling, combined-only, per-source outputs, deterministic workers and offline reports. The release CLI also passed all file-aligned fitted comparisons. | Original requirements met in the documented modes. No functional/numerical split. |
+| [#12 GAM](https://github.com/PhoenixEmik/ONTRunQC/issues/12) | Original pinned fitted values, standard errors and both bounds with the optional OpenBLAS backend. | Meets the original public-fixture tolerance in the tested environment. Canonical failures, cross-platform uncertainty and degenerate-model limits remain explicit. |

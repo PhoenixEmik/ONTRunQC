@@ -7,8 +7,34 @@ use serde::Serialize;
 const K: usize = 10;
 type Matrix = [[f64; K]; K];
 
+#[cfg(feature = "openblas")]
+#[path = "gam_openblas.rs"]
+mod openblas;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, clap::ValueEnum)]
+pub enum GamBackend {
+    Canonical,
+    Openblas,
+}
+
+impl GamBackend {
+    pub fn config(self) -> Result<Option<&'static str>> {
+        match self {
+            Self::Canonical => Ok(None),
+            #[cfg(feature = "openblas")]
+            Self::Openblas => openblas::config().map(Some),
+            #[cfg(not(feature = "openblas"))]
+            Self::Openblas => anyhow::bail!(
+                "--minionqc-gam-backend openblas requires a build with --features openblas"
+            ),
+        }
+    }
+}
+
 #[derive(Clone, Debug, Serialize)]
 pub struct Trends {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub openblas_config: Option<&'static str>,
     pub verification: &'static str,
     pub single: Vec<Curve>,
     pub combined: Vec<Curve>,
@@ -112,7 +138,8 @@ impl Tracker {
     pub fn count(&self) -> u64 {
         self.all.count
     }
-    pub fn prepare(mut self, combined_gam: bool) -> Result<Plan> {
+    pub fn prepare(mut self, combined_gam: bool, backend: GamBackend) -> Result<Plan> {
+        let openblas_config = backend.config()?;
         let [all, positive, selected] = std::mem::take(&mut self.times).finish()?;
         self.all.knots = all;
         self.positive_q.knots = positive;
@@ -136,9 +163,15 @@ impl Tracker {
                 false,
             ),
         ] {
-            datasets.push(Dataset::new(population, tracker, quality, single));
+            let backend = if single_gam || (combined_gam && !single) {
+                backend
+            } else {
+                GamBackend::Canonical
+            };
+            datasets.push(Dataset::new(population, tracker, quality, single, backend)?);
         }
         Ok(Plan {
+            openblas_config,
             datasets,
             single_gam,
             combined_gam,
@@ -146,6 +179,7 @@ impl Tracker {
     }
 }
 pub struct Plan {
+    openblas_config: Option<&'static str>,
     datasets: Vec<Dataset>,
     single_gam: bool,
     combined_gam: bool,
@@ -208,7 +242,12 @@ impl Plan {
             }
         }
         Trends {
-            verification: "R_differential_partial; canonical_cs_null_space; pointwise_GAM_and_LOESS_intervals",
+            openblas_config: self.openblas_config,
+            verification: if self.openblas_config.is_some() {
+                "backend_dependent; openblas_dsyevr_cs_null_space; pointwise_GAM_and_LOESS_intervals"
+            } else {
+                "R_differential_partial; canonical_cs_null_space; pointwise_GAM_and_LOESS_intervals"
+            },
             single,
             combined,
         }
@@ -228,8 +267,14 @@ struct Dataset {
     yy: f64,
 }
 impl Dataset {
-    fn new(population: &'static str, tracker: Population, quality: bool, single: bool) -> Self {
-        let basis = Basis::new(&tracker);
+    fn new(
+        population: &'static str,
+        tracker: Population,
+        quality: bool,
+        single: bool,
+        backend: GamBackend,
+    ) -> Result<Self> {
+        let basis = Basis::new(&tracker, backend)?;
         let scale = if quality {
             tracker.q_scale
         } else {
@@ -241,7 +286,7 @@ impl Dataset {
         } else {
             tracker.length_min / 2.0 + tracker.length_max / 2.0
         };
-        Self {
+        Ok(Self {
             offset,
             population,
             tracker,
@@ -253,7 +298,7 @@ impl Dataset {
             xx: [[0.0; K]; K],
             rhs: [0.0; K],
             yy: 0.0,
-        }
+        })
     }
     fn fit(&self, gam: bool) -> Curve {
         let mut curve = Curve {
@@ -773,10 +818,12 @@ struct Basis {
 }
 impl Basis {
     #[allow(clippy::needless_range_loop)] // Column-wise tridiagonal solves share neighboring rows.
-    fn new(pop: &Population) -> Option<Self> {
-        let knots = pop.knots?;
+    fn new(pop: &Population, backend: GamBackend) -> Result<Option<Self>> {
+        let Some(knots) = pop.knots else {
+            return Ok(None);
+        };
         if knots.windows(2).any(|p| !p[0].is_finite() || p[1] <= p[0]) {
-            return None;
+            return Ok(None);
         }
         let widths: [f64; K - 1] = std::array::from_fn(|i| knots[i + 1] - knots[i]);
         let difference: Matrix = std::array::from_fn(|i| {
@@ -846,28 +893,26 @@ impl Basis {
         });
         let penalty =
             std::array::from_fn(|i| std::array::from_fn(|j| (raw[i][j] + raw[j][i]) / 2.0));
+        // Keep the same positive spectrum, scale and REML parameterization.
+        // Only the ordering/orientation of the two null directions differs.
+        if !penalty.iter().flatten().all(|v| v.is_finite()) {
+            return Ok(None);
+        }
         let (eigen, mut vectors) = symmetric_eigen(penalty);
-        // The mathematical null space is two-dimensional. Fix an explicit
-        // endpoint-zero linear / orthogonal constant convention; numerical
-        // sorting of roundoff-size eigenvalues rotates or swaps these axes.
-        // This matches the verified PromethION case, but not every pinned-R
-        // null-space ordering: those comparisons deliberately remain Partial.
-        let mut linear = knots.map(|x| x - knots[0]);
-        let linear_norm = dot(&linear, &linear).sqrt();
-        for v in &mut linear {
-            *v /= linear_norm;
-        }
-        let projection: f64 = linear.iter().sum();
-        let mut constant = linear.map(|v| 1.0 - projection * v);
-        let constant_norm = dot(&constant, &constant).sqrt();
-        for i in 0..K {
-            constant[i] /= constant_norm;
-            vectors[i][0] = constant[i];
-            vectors[i][1] = linear[i];
-        }
         let maximum = eigen[K - 1];
         if maximum <= 0.0 {
-            return None;
+            return Ok(None);
+        }
+        let [low, high] = match backend {
+            GamBackend::Canonical => canonical_null_directions(knots),
+            #[cfg(feature = "openblas")]
+            GamBackend::Openblas => openblas::null_directions(penalty)?,
+            #[cfg(not(feature = "openblas"))]
+            GamBackend::Openblas => anyhow::bail!("OpenBLAS support is disabled"),
+        };
+        for i in 0..K {
+            vectors[i][0] = low[i];
+            vectors[i][1] = high[i];
         }
         let mut adjusted = eigen;
         adjusted[1] = eigen[2] * 0.1;
@@ -879,14 +924,14 @@ impl Basis {
                     .sum()
             })
         });
-        Some(Self {
+        Ok(Some(Self {
             knots,
             second,
             penalty,
             #[cfg(test)]
             audit: serde_json::json!({"knots":knots,"second":second,"raw_penalty":raw,
-                "raw_eigenvalues":eigen,"shrink_eigenvectors":vectors,"null_space_convention":"endpoint_zero_linear_high","normalized_shrink_penalty":penalty}),
-        })
+                "raw_eigenvalues":eigen,"shrink_eigenvectors":vectors,"null_space_convention":if backend==GamBackend::Canonical {"endpoint_zero_linear_high"} else {"openblas_dsyevr"},"normalized_shrink_penalty":penalty}),
+        }))
     }
     fn evaluate(&self, x: f64) -> [f64; K] {
         let i = (self.knots.partition_point(|k| *k <= x).saturating_sub(1)).min(K - 2);
@@ -902,6 +947,20 @@ impl Basis {
         })
     }
 }
+// Fix the higher weight on the endpoint-zero linear direction, independently
+// of roundoff in the two near-zero eigenvalues.
+fn canonical_null_directions(knots: [f64; K]) -> [[f64; K]; 2] {
+    let mut linear = knots.map(|x| x - knots[0]);
+    let linear_norm = dot(&linear, &linear).sqrt();
+    for v in &mut linear {
+        *v /= linear_norm;
+    }
+    let projection: f64 = linear.iter().sum();
+    let constant = linear.map(|v| 1.0 - projection * v);
+    let constant_norm = dot(&constant, &constant).sqrt();
+    [constant.map(|v| v / constant_norm), linear]
+}
+
 #[allow(clippy::needless_range_loop)] // Coupled row/column rotations of a fixed 10×10 matrix.
 fn symmetric_eigen(mut a: Matrix) -> ([f64; K], Matrix) {
     let mut v: Matrix =
@@ -1445,10 +1504,14 @@ mod tests {
     #[test]
     fn nearly_null_eigenspaces_remain_stable_without_requiring_vector_order_or_signs() {
         let knots = [0.0, 0.7, 1.9, 3.2, 5.0, 8.3, 12.0, 18.0, 27.0, 40.0];
-        let basis = Basis::new(&Population {
-            knots: Some(knots),
-            ..Population::default()
-        })
+        let basis = Basis::new(
+            &Population {
+                knots: Some(knots),
+                ..Population::default()
+            },
+            GamBackend::Canonical,
+        )
+        .unwrap()
         .unwrap();
         let raw: Matrix = serde_json::from_value(basis.audit["raw_penalty"].clone()).unwrap();
         let reference: Matrix =
@@ -1480,7 +1543,7 @@ mod tests {
     #[test]
     fn canonical_penalty_is_continuous_and_reversed_accumulation_preserves_predictions() {
         let mut p = population(1500);
-        let baseline = Basis::new(&p).unwrap();
+        let baseline = Basis::new(&p, GamBackend::Canonical).unwrap().unwrap();
         let original = p.knots.unwrap();
         for j in 1..K - 1 {
             for direction in [-1_i64, 1] {
@@ -1488,7 +1551,7 @@ mod tests {
                 // All synthetic knots are positive: adjacent positive bit patterns.
                 changed[j] = f64::from_bits((changed[j].to_bits() as i64 + direction) as u64);
                 p.knots = Some(changed);
-                let perturbed = Basis::new(&p).unwrap();
+                let perturbed = Basis::new(&p, GamBackend::Canonical).unwrap().unwrap();
                 for i in 0..K {
                     for k in 0..K {
                         assert!((baseline.penalty[i][k] - perturbed.penalty[i][k]).abs() < 1e-12);
@@ -1531,7 +1594,7 @@ mod tests {
             for record in &records {
                 tracker.add(record, 7.0).unwrap();
             }
-            let mut plan = tracker.prepare(true).unwrap();
+            let mut plan = tracker.prepare(true, GamBackend::Canonical).unwrap();
             if reverse {
                 for record in records.iter().rev() {
                     plan.add(record, 7.0);
@@ -1627,7 +1690,7 @@ mod tests {
             while let Some(r) = reader.next_record().unwrap() {
                 tracker.add(&r, 7.0).unwrap();
             }
-            let plan = tracker.prepare(false).unwrap();
+            let plan = tracker.prepare(false, GamBackend::Canonical).unwrap();
             for expected in case["fits"].as_array().unwrap() {
                 let d = plan
                     .datasets
@@ -1730,7 +1793,7 @@ mod tests {
             while let Some(record) = reader.next_record().unwrap() {
                 tracker.add(&record, 7.0).unwrap();
             }
-            let mut plan = tracker.prepare(false).unwrap();
+            let mut plan = tracker.prepare(false, GamBackend::Canonical).unwrap();
             let mut reader = SummaryReader::new(input).unwrap();
             while let Some(record) = reader.next_record().unwrap() {
                 plan.add(&record, 7.0);
@@ -1811,7 +1874,9 @@ mod tests {
                 population,
                 quality,
                 quality && !selected,
-            );
+                GamBackend::Canonical,
+            )
+            .unwrap();
             dataset.n = case["n"].as_u64().unwrap();
             dataset.scale = case["scale"].as_f64().unwrap();
             dataset.offset = case["offset"].as_f64().unwrap();
@@ -1880,7 +1945,9 @@ mod tests {
                 population,
                 quality,
                 false,
-            );
+                GamBackend::Canonical,
+            )
+            .unwrap();
             d.n = case["n"].as_u64().unwrap();
             d.scale = case["scale"].as_f64().unwrap();
             d.offset = case["offset"].as_f64().unwrap();
@@ -2005,7 +2072,7 @@ mod tests {
     #[test]
     fn natural_basis_interpolates_knots_and_partitions_unity() {
         let p = population(100);
-        let b = Basis::new(&p).unwrap();
+        let b = Basis::new(&p, GamBackend::Canonical).unwrap().unwrap();
         for (j, &x) in b.knots.iter().enumerate() {
             let values = b.evaluate(x);
             for (i, v) in values.iter().enumerate() {
@@ -2022,7 +2089,14 @@ mod tests {
         for row in &mut p.small {
             row.length = 42.0;
         }
-        let mut d = Dataset::new("all_summary_records", p, false, false);
+        let mut d = Dataset::new(
+            "all_summary_records",
+            p,
+            false,
+            false,
+            GamBackend::Canonical,
+        )
+        .unwrap();
         for i in 0..1500 {
             let b = d.basis.as_ref().unwrap().evaluate(i as f64 / 1499.0);
             let y = (42.0 - d.offset) / d.scale;
@@ -2061,7 +2135,14 @@ mod tests {
                 });
             }
             pop.knots = times.finish().unwrap()[0];
-            let mut d = Dataset::new("all_summary_records", pop, true, false);
+            let mut d = Dataset::new(
+                "all_summary_records",
+                pop,
+                true,
+                false,
+                GamBackend::Canonical,
+            )
+            .unwrap();
             for i in 0..1200 {
                 let x = i as f64 / 1199.0;
                 let b = d.basis.as_ref().unwrap().evaluate(x);
@@ -2096,7 +2177,7 @@ mod tests {
             selected: population(60),
             times: crate::trend_knots::Times::default(),
         };
-        let plan = tracker.prepare(true).unwrap();
+        let plan = tracker.prepare(true, GamBackend::Canonical).unwrap();
         assert!(!plan.single_gam);
         assert!(plan.combined_gam);
         let result = plan.finish();

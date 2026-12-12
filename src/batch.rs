@@ -20,6 +20,7 @@ pub struct AnalysisOptions {
     pub layout: Option<FlowcellLayout>,
     pub cutoff: f64,
     pub minionqc_trends: bool,
+    pub minionqc_gam_backend: crate::trends::GamBackend,
     pub minionqc_density: bool,
     pub minionqc_plot_bins: bool,
     pub minionqc_time_series: bool,
@@ -170,7 +171,12 @@ pub fn analyze(inputs: &[PathBuf], output: &Path, options: &AnalysisOptions) -> 
             .unwrap_or(0);
         plans = groups
             .iter_mut()
-            .map(|g| g.trends.take().unwrap().prepare(largest >= 1000))
+            .map(|g| {
+                g.trends
+                    .take()
+                    .unwrap()
+                    .prepare(largest >= 1000, options.minionqc_gam_backend)
+            })
             .collect::<Result<Vec<_>>>()?;
         // Fit sufficient statistics on every raw observation, not bin means.
         for (file_index, path) in files.iter().enumerate() {

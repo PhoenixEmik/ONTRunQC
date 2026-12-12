@@ -91,9 +91,17 @@ pub enum Command {
         /// Reference hourly summary counts and read-start cumulative curves (guarded reread and bounded numeric disk sort).
         #[arg(long)]
         minionqc_time_series: bool,
-        /// Add provisional raw-read fits (extra streaming pass; R parity unverified).
+        /// Add raw-read LOESS/GAM fits and pointwise bands (extra streaming pass).
         #[arg(long)]
         minionqc_trends: bool,
+        /// GAM shrinkage directions. OpenBLAS needs --features openblas and depends on the linked library.
+        #[arg(
+            long,
+            value_enum,
+            default_value = "canonical",
+            requires = "minionqc_trends"
+        )]
+        minionqc_gam_backend: crate::trends::GamBackend,
         /// Also emit a MinIONQC-shaped summary.yaml.
         #[arg(long)]
         yaml: bool,

@@ -31,11 +31,12 @@ compatibility evidence and historical measurements.
 ## Evidence and scope
 
 Functional coverage, matching scientific definitions, numerical plot layers,
-visual rendering and CLI defaults are separate compatibility claims. The current
-strict R suite still records **1,542 GAM fit/uncertainty discrepancies**; it is not
-a passing full-parity suite. Native histogram/time/yield representations also
-have documented differences. See the comparison before interpreting a historical
-`Complete` label.
+visual rendering and CLI defaults are separate compatibility claims. The
+[OpenBLAS trend results](minionqc-comparison.md#openblas-trend-results) cover
+the original fitted values and uncertainties on the pinned fixtures. Canonical
+GAM retains 1,542 differences. Native histogram/time/yield representations
+also have documented differences. See the comparison before interpreting a
+historical `Complete` label.
 
 Benchmark observations describe the named inputs, builds and environments;
 they are not general HPC throughput/RSS guarantees. Documentation restructuring

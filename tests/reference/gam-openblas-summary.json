@@ -1,0 +1,190 @@
+{
+  "gam_backend": "openblas",
+  "openblas_config": "OpenBLAS 0.3.34 NO_AFFINITY USE_OPENMP VORTEX MAX_THREADS=128",
+  "reference_commit": "54485d586038d8ee36f168dd94f31c423f52f581",
+  "reference_source_sha256": "841253a28a785b9efdc09c855c163646882e01152e26eda509adae2732c6651d",
+  "reference_versions": {
+    "r": "4.4.1",
+    "ggplot2": "3.5.1",
+    "mgcv": "1.9.1"
+  },
+  "completed_cases": 18,
+  "reference_capture_sha256": {
+    "minion": "df677b011904c755996037e5ead8df287e699491028effc8657689bd56fa9070",
+    "promethion": "f34674c65db721b5c5e039c2bc4444c010538482fc3ef9922e456373df701c47",
+    "short": "2720427c6902e355640d1560816f736e15cd397e3f8d8e085fc3d5ddfe9b1a4f",
+    "1d2": "1a759f7c620d4513f9c796f8ec863d77b528f8bcc9225dc61249e05639c3023d",
+    "rna": "3a5fc12d53bd8ec48d9a55b3610877a1b477e521829acbbfacea453cd9a454bb",
+    "combined": "f9bb5be52d3fd8483470bb535080786a27a2b0eeb6682997f119646561bde114",
+    "zero-cutoff": "fda1b6d1f3ff58e82d476b93a53f902e3aa2a0ed72bb85156ae6c2ee833ce3f8",
+    "n50-tie": "ed709ff8383a581bfb2ca97702dc1fbf5c6e616c2935f286fb57a73b900666a2",
+    "ultralong-endpoint": "388a613f2344284987d84aab85dafb8c9c1f470c592fed568244187e7ec1acef",
+    "fit-small": "b55067be282bfdd66cc0b98cf53e8524dfde7cc8579eaf7209e27033fee8ba6a",
+    "fit-large": "20e0ec7106904efab3f00dcd60d2a27dbec628a6d97ea8775ce32557bc8f9cc5",
+    "fit-sparse": "b82605b571590540ad57b2e4613e40ad5d88e4bc4c25ea37a94d9c0104c4ecd8",
+    "density-multimodal": "8ae758e8b78ed9c50a8327321ed773188e40858eb0fdd8f371e795654b00af2c",
+    "density-skewed": "f7f7aa00c5612a2958dd55cf179db9bde4df863d2b17f23434d78c095b379ccd",
+    "density-constant": "819ae6e9e887292ba0544cbae784d30ed0d9f567c7168223a2343433a09b3593",
+    "density-near": "066520421cf1ced8126f6f5615e15ece6dad759322ada8d70f7b44e46b2a022b",
+    "density-outliers": "17bea4363f1871dfd6c5edb1f447fe25031adf7314c9cc4f858c1d4c9a7f4a10",
+    "density-singleton": "5ae1d8df372456c9b7c65906307bd5aa2ae8ccd9ddd407d2ed4d5da8b08b7d30"
+  },
+  "inputs_sha256": "d8545f21e403a76992c56aa249ec197fce2f9f722e5133354d14590571744c1d",
+  "native_binary_sha256": "659c5d2d4b925b2bac05ca087de9cc836b2f36f4a2d719344e1ae8f85ae55e47",
+  "groups": {
+    "checks": {
+      "before": {
+        "total": 150891,
+        "failures": 1542,
+        "unverified": 0,
+        "statuses": {
+          "intentional_semantic_difference": 36,
+          "exact_match": 65118,
+          "rounding_tolerance": 75241,
+          "upstream_minionqc_defect": 8954,
+          "suspected_poregauge_defect": 1542
+        }
+      },
+      "after": {
+        "total": 150891,
+        "failures": 0,
+        "unverified": 0,
+        "statuses": {
+          "intentional_semantic_difference": 36,
+          "exact_match": 65194,
+          "rounding_tolerance": 76707,
+          "upstream_minionqc_defect": 8954
+        }
+      }
+    },
+    "gam_diagnostics": {
+      "before": {
+        "total": 50560,
+        "failures": 1912,
+        "unverified": 0,
+        "statuses": {
+          "exact_match": 18114,
+          "rounding_tolerance": 30534,
+          "suspected_poregauge_defect": 1912
+        }
+      },
+      "after": {
+        "total": 50560,
+        "failures": 0,
+        "unverified": 0,
+        "statuses": {
+          "exact_match": 21334,
+          "rounding_tolerance": 29226
+        }
+      }
+    },
+    "loess_diagnostics": {
+      "before": {
+        "total": 664,
+        "failures": 0,
+        "unverified": 0,
+        "statuses": {
+          "exact_match": 248,
+          "rounding_tolerance": 416
+        }
+      },
+      "after": {
+        "total": 664,
+        "failures": 0,
+        "unverified": 0,
+        "statuses": {
+          "exact_match": 248,
+          "rounding_tolerance": 416
+        }
+      }
+    }
+  },
+  "unchanged_non_fit_checks": 92299,
+  "unchanged_fit_metadata_and_loess": 48352,
+  "gam_models": {
+    "minion": 4,
+    "promethion": 4,
+    "1d2": 4,
+    "combined": 16,
+    "fit-large": 4
+  },
+  "maximum_gam_absolute_errors": {
+    "minion": {
+      "length_by_hour": {
+        "fitted": 2.155429683625698e-07,
+        "standard_error": 1.1843212632811628e-08,
+        "lower": 2.1629966795444489e-07,
+        "upper": 2.1478626877069473e-07
+      },
+      "q_by_hour": {
+        "fitted": 5.554667836804583e-12,
+        "standard_error": 1.9623191960249642e-14,
+        "lower": 5.593747687271389e-12,
+        "upper": 5.515587986337778e-12
+      }
+    },
+    "promethion": {
+      "length_by_hour": {
+        "fitted": 1.3421413314063102e-08,
+        "standard_error": 1.6501644495292567e-09,
+        "lower": 1.4410034054890275e-08,
+        "upper": 1.2432792573235929e-08
+      },
+      "q_by_hour": {
+        "fitted": 1.163513729807164e-13,
+        "standard_error": 4.912736883966318e-15,
+        "lower": 1.1102230246251565e-13,
+        "upper": 1.2612133559741778e-13
+      }
+    },
+    "1d2": {
+      "length_by_hour": {
+        "fitted": 6.214577297214419e-09,
+        "standard_error": 6.701839083689265e-11,
+        "lower": 6.34554453426972e-09,
+        "upper": 6.083610060159117e-09
+      },
+      "q_by_hour": {
+        "fitted": 1.652011860642233e-12,
+        "standard_error": 5.717648576819556e-15,
+        "lower": 1.6644463585180347e-12,
+        "upper": 1.6395773627664312e-12
+      }
+    },
+    "combined": {
+      "length_by_hour": {
+        "fitted": 1.0021249181590974e-06,
+        "standard_error": 1.1843212632811628e-08,
+        "lower": 9.876894182525575e-07,
+        "upper": 1.0165604180656374e-06
+      },
+      "q_by_hour": {
+        "fitted": 2.106936847212637e-11,
+        "standard_error": 3.0878077872387166e-14,
+        "lower": 2.1008972339586762e-11,
+        "upper": 2.112976460466598e-11
+      }
+    },
+    "fit-large": {
+      "length_by_hour": {
+        "fitted": 2.7284841053187847e-12,
+        "standard_error": 6.892264536872972e-13,
+        "lower": 2.6147972675971687e-12,
+        "upper": 2.8421709430404007e-12
+      },
+      "q_by_hour": {
+        "fitted": 2.3092638912203256e-14,
+        "standard_error": 1.321859288694327e-15,
+        "lower": 2.4868995751603507e-14,
+        "upper": 2.1316282072803006e-14
+      }
+    }
+  },
+  "check_signatures": {
+    "checks": "7ab0810c7802f333af71a044cae7db5e7cb91cd4e95f0de513c5e93b5fdca2e4",
+    "gam_diagnostics": "12285ca2f6ce95c04440c6996e8fc628845d18c6afa8c8512c6c2eed8aeb9675",
+    "loess_diagnostics": "553f1dcf34b7009201326ead0c7cd8c304d73ec8f2eb7fd57e2605a953470a10"
+  },
+  "baseline_sha256": "795be05f25f8fb7667029a75df5e8a2dc9278256f7b0a3771de10d6e975bb553",
+  "comparison_sha256": "90ab070fb16db5bbdb4e15556cc428823db03f36719c061f4cdb0a30aa8ff1a9"
+}

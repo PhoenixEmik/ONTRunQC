@@ -1,0 +1,78 @@
+{
+  "binary_sha256": "659c5d2d4b925b2bac05ca087de9cc836b2f36f4a2d719344e1ae8f85ae55e47",
+  "comparison_sha256": "90ab070fb16db5bbdb4e15556cc428823db03f36719c061f4cdb0a30aa8ff1a9",
+  "openblas_config": "OpenBLAS 0.3.34 NO_AFFINITY USE_OPENMP VORTEX MAX_THREADS=128",
+  "reference_capture_sha256": "f9bb5be52d3fd8483470bb535080786a27a2b0eeb6682997f119646561bde114",
+  "inputs": [
+    {
+      "sha256": "6b9a356c4aa99b6522262360591b68aa83ef942b5cbcd8461d9b8a418e9e3d06",
+      "bytes": 62885923
+    },
+    {
+      "sha256": "1c77d6b888e496414f88db321c783cf3579f84c551ed25a6e56670afdcca274f",
+      "bytes": 102483106
+    }
+  ],
+  "native_run_groups": 8,
+  "pooled": {
+    "total_records": 608208,
+    "basecalled_reads": 606143,
+    "zero_length_records": 2065,
+    "total_yield_bp": 7203301321,
+    "passed_reads": 316346,
+    "failed_reads": 289797,
+    "passed_yield_bp": 6998769719,
+    "failed_yield_bp": 204531602,
+    "mean_read_length_bp": 11883.831572747686,
+    "median_read_length_bp": 2616.0,
+    "n50_bp": 33161,
+    "min_read_length_bp": 5,
+    "max_read_length_bp": 494586
+  },
+  "combined_only_sha256": {
+    "report.json": "0f0ca766c84a869b511df97951921ecc505c240c8d86604deeba5325674a321a",
+    "report.html": "ca3ea7ad9e9d9cadcfa50b9bd7ec26ad0bbd3b4caba735414605b4ae672bb7f2",
+    "summary.yaml": "b2594864e5c8f73a25a73322f4d6252feb0ac099585a47ff348d46d1426f2d26"
+  },
+  "file_scope": {
+    "omitted_column": "run_id",
+    "sources": 2,
+    "fitted_points": 1280,
+    "original_r_checks": {
+      "cli": {
+        "exact_match": 1080,
+        "rounding_tolerance": 5566
+      },
+      "probe": {
+        "exact_match": 1080,
+        "rounding_tolerance": 5566
+      }
+    },
+    "cli_r_max_abs": {
+      "length_by_hour": {
+        "fitted": 1.0021249181590974e-06,
+        "standard_error": 1.1843212632811628e-08,
+        "lower": 9.876894182525575e-07,
+        "upper": 1.0165604180656374e-06
+      },
+      "q_by_hour": {
+        "fitted": 2.106936847212637e-11,
+        "standard_error": 3.0878077872387166e-14,
+        "lower": 2.1008972339586762e-11,
+        "upper": 2.112976460466598e-11
+      }
+    },
+    "cli_probe_unequal": {
+      "value": 0,
+      "standard_error": 4,
+      "lower": 0,
+      "upper": 0
+    },
+    "cli_probe_max_abs": {
+      "value": 0,
+      "standard_error": 1.4210854715202004e-14,
+      "lower": 0,
+      "upper": 0
+    }
+  }
+}

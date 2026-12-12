@@ -407,6 +407,8 @@ def main(argv=None):
     parser.add_argument("--execute-r",action="store_true")
     parser.add_argument("--output",type=Path,default=Path("benchmark-results/minionqc-reference"))
     parser.add_argument("--rscript",default="Rscript")
+    parser.add_argument("--gam-backend", choices=("canonical", "openblas"), default="canonical",
+                        help="Use the same GAM null directions in the production CLI and file-scoped probe")
     parser.add_argument("--docker",metavar="IMAGE")
     parser.add_argument("--case",action="append",default=[],choices=["minion","promethion","short","1d2","rna","combined","zero-cutoff","n50-tie","ultralong-endpoint","fit-small","fit-large","fit-sparse","density-multimodal","density-skewed","density-constant","density-near","density-outliers","density-singleton"])
     parser.add_argument("--capture-only",action="store_true",help="Skip figure files; still execute upstream functions and ggplot_build")
@@ -422,6 +424,7 @@ def main(argv=None):
         inspected=subprocess.run(["docker","image","inspect",args.docker,"--format","{{.Id}}"],capture_output=True,text=True)
         if inspected.returncode==0: image_id=inspected.stdout.strip()
     report=dict(reference_commit=REVISION,source_sha256=digest(upstream/"MinIONQC.R"),poregauge_binary_sha256=digest(binary),reference_image=dict(name=args.docker,id=image_id),cases=[])
+    report["gam_backend"] = args.gam_backend
     mounts={upstream:False,output:True,harness.parent:False}
     if available:
         environment_file=output/"reference-environment.json"
@@ -448,15 +451,27 @@ def main(argv=None):
             dest.parent.mkdir(exist_ok=True);shutil.copyfile(path,dest);copied.append(dest)
         pgdir=directory/"poregauge"
         options=["--minionqc-trends","--minionqc-density"] if available else []
+        if available and args.gam_backend == "openblas":
+            options.extend(["--minionqc-gam-backend", "openblas"])
         result=subprocess.run([str(binary),"analyze",*map(str,copied),"--split-runs","--yaml","--muxes","8",*options,"-q",str(cutoff),"-o",str(pgdir)],capture_output=True,text=True)
         (directory/"poregauge.log").write_text(result.stdout+result.stderr)
         if result.returncode: raise RuntimeError(result.stderr)
         pg=json.loads((pgdir/"combined/report.json").read_text())
         probe=directory/"source-population.json"
         probe_env=dict(os.environ,PG_PROBE_INPUTS=json.dumps(list(map(str,copied))),PG_PROBE_CUTOFF=str(cutoff),PG_PROBE_OUTPUT=str(probe),PG_PROBE_CURVES="1" if available else "0",PG_GAM_AUDIT="1")
-        checked=subprocess.run(["cargo","test","--locked","reference_probe::export_report","--","--ignored","--exact"],env=probe_env,capture_output=True,text=True,cwd=Path(__file__).resolve().parents[1])
-        if checked.returncode: raise RuntimeError(checked.stderr)
+        probe_env["PG_PROBE_GAM_BACKEND"] = args.gam_backend
+        features = ["--features", "openblas"] if available and args.gam_backend == "openblas" else []
+        checked=subprocess.run(["cargo","test","--locked","--bin","ontrunqc",*features,"reference_probe::export_report","--","--ignored","--exact"],env=probe_env,capture_output=True,text=True,cwd=Path(__file__).resolve().parents[1])
+        if checked.returncode: raise RuntimeError(checked.stdout+checked.stderr)
         source_population=json.loads(probe.read_text())
+        if available and args.gam_backend == "openblas":
+            configs = {s["fitted_trends"].get("openblas_config") for s in
+                       [*pg["collection"]["runs"], *source_population["reference_sources"]]}
+            if len(configs) != 1 or not all(configs):
+                raise RuntimeError("Production and probe must both use the same OpenBLAS configuration")
+            config = configs.pop()
+            if report.setdefault("openblas_config", config) != config:
+                raise RuntimeError("OpenBLAS configuration changed between cases")
         rdir=directory/"minionqc";rdir.mkdir(exist_ok=True)
         capture=directory/"capture.json"
         capture.unlink(missing_ok=True) # Never reuse a stale successful R capture.

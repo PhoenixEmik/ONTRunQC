@@ -13,6 +13,13 @@ fn export_report() {
         serde_json::from_str(&std::env::var("PG_PROBE_INPUTS").unwrap()).unwrap();
     let cutoff: f64 = std::env::var("PG_PROBE_CUTOFF").unwrap().parse().unwrap();
     let curves = std::env::var("PG_PROBE_CURVES").as_deref() == Ok("1");
+    let backend = match std::env::var("PG_PROBE_GAM_BACKEND").as_deref() {
+        Ok("openblas") => crate::trends::GamBackend::Openblas,
+        Ok("canonical") | Err(std::env::VarError::NotPresent) => {
+            crate::trends::GamBackend::Canonical
+        }
+        other => panic!("invalid GAM probe backend: {other:?}"),
+    };
     // Opt-in audit figures use the same final model and production renderer.
     // File scope deliberately matches R, which discards instrument run IDs.
     let gallery = std::env::var_os("PG_PROBE_FIGURES").map(PathBuf::from);
@@ -66,7 +73,7 @@ fn export_report() {
         .unwrap_or(0);
     if curves {
         for (i, (path, tracker)) in paths.iter().zip(trackers).enumerate() {
-            let mut plan = tracker.prepare(largest >= 1000).unwrap();
+            let mut plan = tracker.prepare(largest >= 1000, backend).unwrap();
             let mut source = Aggregator::new(layout, false);
             source.set_qscore_cutoff(cutoff, true);
             source.enable_reference_density(true);

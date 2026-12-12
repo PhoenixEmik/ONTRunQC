@@ -9,6 +9,8 @@ repository = "https://github.com/PhoenixEmik/ONTRunQC"
 
 [features]
 default = ["static-figures"]
+# Optional LP64 OpenBLAS with LAPACKE, for the mgcv null-space convention.
+openblas = []
 static-figures = ["dep:resvg", "dep:svg2pdf", "dep:image", "dep:tiff", "dep:roxmltree"]
 
 [dependencies]

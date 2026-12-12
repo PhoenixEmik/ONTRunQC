@@ -36,13 +36,15 @@ its dated sections are not a fresh validation of every current feature.
 | Formula and visual differences | [Source audit / discrepancy register](minionqc-comparison.md#discrepancies-and-priorities) |
 | Real R/native figures | [A/B/C gallery](figures/minionqc-comparison/README.md) |
 | Run a validation task | [Reference harness](../tests/reference/README.md) |
-| Numerical gates | [#12 GAM record](#fitted-time-trends-12-partial), [#8 acceptance discussion](#input-integrity-revalidation-and-proposed-8-split) |
+| Numerical gates | [December 2026 OpenBLAS and combined CLI validation](minionqc-comparison.md#openblas-trend-results), [earlier #12 GAM record](#fitted-time-trends-12-partial), [earlier #8 acceptance discussion](#input-integrity-revalidation-and-proposed-8-split) |
 | Verified scoped display contracts | #19 bins/bin2d, #20 hourly/cumulative paths, #21 adaptive length-yield display; original rendering differences remain explicit in the comparison. |
 
 `Complete` entries describe the scoped functionality/evidence named in the row.
 They never override a documented population, binning, rendering or default
-exception. Strict original-R GAM parity remains Partial; reference targets,
-tolerances and failing classifications are preserved.
+exception. The original canonical GAM failures and all reference targets and
+tolerances are preserved. The [new paired evidence](../tests/reference/gam-openblas-summary.json)
+and [release CLI check](../tests/reference/combined-trends-summary.json) apply
+to the optional OpenBLAS mode.
 
 ## Final compatibility sign-off (2026-10-23)
 

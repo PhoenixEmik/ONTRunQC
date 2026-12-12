@@ -20,7 +20,7 @@ Scientific definitions and exact JSON fields for ONTRunQC. Counts, filtering pop
 - [Exact retained yield and ultralong](#exact-retained-yield-and-ultralong)
 - [Multi-run statistics](#multi-run-statistics)
 - [Complete-data MinION read-level plots (#14)](#complete-data-minion-read-level-plots-14)
-- [Provisional individual-read fits (#12)](#provisional-individual-read-fits-12)
+- [Individual-read fits (#12)](#individual-read-fits-12)
 - [Optional R-grid density estimates (#13)](#optional-r-grid-density-estimates-13)
 - [Public reference validation and memory](#public-reference-validation-and-memory)
 - [Related input and output references](#related-input-and-output-references)
@@ -712,7 +712,9 @@ available upstream YAML and independent calculations. Short/1D2 YAML labels
 Q>=7 are stale: numeric values match Q8, as used by upstream tests.R. R was not
 executed; the historical private PromethION dataset was not rerun.
 
-## Provisional individual-read fits (#12)
+<a id="provisional-individual-read-fits-12"></a>
+
+## Individual-read fits (#12)
 
 `--minionqc-trends` adds optional `fitted_trends` (schema 1, additive). Existing
 interval means and all prior metrics remain unchanged. This costs an additional
@@ -736,15 +738,32 @@ neighborhoods use a direct minimum-norm solve, preserving responses with tiny
 weights that QR previously lost. Actual R goldens cover the four-read N50-tie
 and ultralong endpoint cases. GAM uses natural cubic basis functions, integrated
 second-derivative penalty, .1/.01 null-space shrinkage, a centered smooth and an
-unpenalized intercept. The two mathematical null directions use an explicit endpoint-zero linear /
-orthogonal constant convention, weighted .1/.01. R can swap these directions
-when sorting roundoff-size eigenvalues, so some shrinkage penalties remain
-different; this is explicitly Partial. Smoothing uses Gaussian joint Newton
+unpenalized intercept. Smoothing uses Gaussian joint Newton
 optimization of log(lambda) and log(variance), with analytical derivatives and
 the pinned mgcv initialization, step limits and stopping rule. Original response
 units enter the likelihood/convergence scale. Singular/noiseless optimization
 can fall back to a bracket-checked profiled REML fit; this does not claim complete
 mgcv behavior on degenerate data.
+
+### GAM shrinkage directions
+
+`--minionqc-gam-backend` requires `--minionqc-trends`. It controls the two
+directions in the null space of the cubic spline penalty. Assigning different
+weights to them changes the fitted model, including its uncertainty.
+
+| Backend | Direction receiving .1 / .01 times the smallest positive eigenvalue |
+| --- | --- |
+| `canonical` (default) | Endpoint-zero linear vector / orthogonalized constant vector. Stable when roundoff changes the ordering of near-zero eigenvalues. |
+| `openblas` (optional build) | Second / first eigenvector in ascending order from OpenBLAS DSYEVR on the symmetric 10×10 penalty. Matches the ordering rule in the pinned mgcv constructor. |
+
+The OpenBLAS mode asks for all eigenpairs because a partial-spectrum call
+can choose a different numerical algorithm. Only the two null directions
+enter Rust's existing penalty construction. The positive spectrum,
+normalization, raw observations, REML optimization, prediction and covariance
+calculation stay the same. No read-level data is sent to R. A missing build
+feature, incompatible integer ABI or failed eigensolve produces an error.
+LOESS uses neither null-space convention. See the [tested scope](minionqc-comparison.md#openblas-trend-results)
+before comparing across CPUs or library builds.
 
 Knots are exact type-7 quantiles of each population's **unique** start times,
 including endpoints; `exact_knots=true` and `knots_hours` expose the result.
@@ -765,8 +784,8 @@ uses interval means or downsampled responses. Up to 999 observations/population
 are retained for LOESS; larger groups discard that buffer. Empty, constant-time,
 unsupported-rank and nonrepresentable fits have a reason and no points. Fits can
 bridge unobserved intervals; observed-bin plots retain their gaps. All fit
-calculations live in `trends.rs`, with numeric knot selection in `trend_knots.rs`;
-HTML renders the final model only.
+calculations live in `trends.rs`, with numeric knot selection in `trend_knots.rs`
+and the optional LAPACKE call in `gam_openblas.rs`. HTML renders the final model only.
 
 Fitted points add nullable `standard_error`, `lower` and `upper`. GAM uses pointwise 95%
 Bayesian normal intervals conditional on the estimated smoothing parameter,
@@ -794,11 +813,11 @@ Four public PromethION aggregate-model snapshots guard the earlier 211 bp endpoi
 error and its uncertainty, without embedding reads. A further eight-case synthetic
 R snapshot checks 5,280 LOESS fitted/uncertainty values, trace, deltas, scale, df
 and critical values, including ties, sparse/degenerate populations and 999 reads.
-Some MinION selected/combined fits and intermediate penalties still differ from
+Some canonical MinION selected/combined fits and intermediate penalties differ from
 unmodified R. Controlled R fits with the explicit Rust null-space convention
 explain these differences; they do not replace strict reference targets. See
-the parity matrix for numerical evidence and the compatibility policy. Optional
-fitting remains Partial; core QC statistics and KDE are unchanged.
+the parity matrix for numerical evidence and the compatibility policy. Core QC
+statistics and KDE are unchanged.
 
 The [final independent-backend assessment](minionqc-comparison.md#final-numerical-assessment--2026-10-23)
 verifies that even identical raw penalties can receive different .1/.01 null

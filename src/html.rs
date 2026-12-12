@@ -2339,9 +2339,11 @@ fn fitted_trend_plot(out: &mut String, report: &Report, quality: bool, selected:
         cutoff_value(report.comparison.qscore_cutoff)
     );
     let mut curves = Vec::new();
+    let mut openblas = false;
     if let Some(collection) = &report.collection {
         for (i, run) in collection.runs.iter().enumerate() {
             if let Some(trends) = &run.fitted_trends {
+                openblas |= trends.openblas_config.is_some();
                 for curve in &trends.combined {
                     if curve.metric == metric && curve.population.starts_with("qscore") == selected
                     {
@@ -2351,6 +2353,7 @@ fn fitted_trend_plot(out: &mut String, report: &Report, quality: bool, selected:
             }
         }
     } else if let Some(trends) = &report.fitted_trends {
+        openblas = trends.openblas_config.is_some();
         for curve in &trends.single {
             if curve.metric == metric {
                 curves.push((
@@ -2426,7 +2429,11 @@ fn fitted_trend_plot(out: &mut String, report: &Report, quality: bool, selected:
     svg_start(
         out,
         &id,
-        "Raw-observation fit with exact unique-time knots. Available ribbons are pointwise 95% intervals: Bayesian normal for GAM, Student-t for LOESS. Full R equivalence remains Partial.",
+        if openblas {
+            "Raw-observation fit with exact unique-time knots. GAM uses OpenBLAS DSYEVR. Available ribbons are pointwise 95% intervals, Bayesian normal for GAM and Student-t for LOESS."
+        } else {
+            "Raw-observation fit with exact unique-time knots. Available ribbons are pointwise 95% intervals: Bayesian normal for GAM, Student-t for LOESS. Full R equivalence remains Partial."
+        },
         294,
     );
     axes_range(
@@ -2532,6 +2539,10 @@ fn fitted_trend_plot(out: &mut String, report: &Report, quality: bool, selected:
             escape(label)
         )
         .unwrap();
+    }
+    if openblas {
+        out.push_str("</p><p class=\"annotation\">MinIONQC-style fit of individual summary records, including zero lengths. All and Q-selected records are separate from native passing. The largest group selects LOESS (degree 2, span 0.75) or GAM (10 exact unique-time knots, REML). GAM uses OpenBLAS DSYEVR for the two null directions. Results can vary with the numerical library and CPU. Ribbons show pointwise 95% intervals, Bayesian normal for GAM and Student-t for LOESS, where available. Fits can bridge gaps. Observed means remain separate.</p></figure>");
+        return;
     }
     out.push_str("</p><p class=\"annotation\">Provisional MinIONQC-style fit of individual records, including zero lengths. All/Q populations are distinct from native passing. LOESS uses degree 2, span 0.75 and median-cell Hermite interpolation (cell 0.2); GAM uses a 10-knot cubic shrinkage spline and REML. Knots use exact unique-time quantiles. GAM uses a deterministic null-space convention; some mgcv shrinkage penalties differ at roundoff. Combined method selection uses the largest group across panels. Ribbons are pointwise 95% Bayesian normal intervals for GAM and Student-t intervals for LOESS. Singular fits can lack finite bands. Full R numerical equivalence is Partial. Fits may cross missing intervals; the separate observed-bin charts retain gaps.</p></figure>");
 }

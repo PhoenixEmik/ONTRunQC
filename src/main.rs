@@ -52,12 +52,14 @@ fn run(cli: Cli) -> Result<()> {
             muxes,
             processors,
             minionqc_trends,
+            minionqc_gam_backend,
             minionqc_density,
             minionqc_plot_bins,
             minionqc_time_series,
             verify_input_content,
         } => {
             format.check_supported()?;
+            minionqc_gam_backend.config()?;
             input.extend(input_paths);
             let implicit_output = output.is_none();
             let output = cli::output_directory(&input, output, minionqc_compat)?;
@@ -74,6 +76,7 @@ fn run(cli: Cli) -> Result<()> {
                     layout: flowcell_layout,
                     cutoff: qscore_cutoff,
                     minionqc_trends,
+                    minionqc_gam_backend,
                     minionqc_density,
                     minionqc_plot_bins,
                     minionqc_time_series,
